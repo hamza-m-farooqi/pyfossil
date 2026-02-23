@@ -1,0 +1,22 @@
+[project]
+name = "pyfossil"
+version = "0.1.0"
+description = "Lightweight, immutable embedded key/value store for Python"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "portalocker>=3.2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9.0.2",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
