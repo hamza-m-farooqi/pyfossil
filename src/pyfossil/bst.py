@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 from .errors import KeyNotFoundError
-from .storage import Storage
+from .storage import Storage, RECORD_HEADER_SIZE
 
 NODE_HEADER_FORMAT = "<IQQQ"
 NODE_HEADER_SIZE = struct.calcsize(NODE_HEADER_FORMAT)
@@ -122,6 +122,13 @@ class ImmutableBSTEngine:
     def close(self) -> None:
         self._storage.close()
 
+    def compact_into(self, new_storage: Storage) -> NodeRef:
+        root = self._clone_ref(self._root_ref)
+        return root.store(new_storage)
+
+    def live_bytes(self) -> int:
+        return self._live_bytes(self._root_ref)
+
     def _insert(self, node_ref: NodeRef, key: bytes, value_ref: ValueRef) -> NodeRef:
         node = node_ref.get(self._storage)
         if node is None:
@@ -205,3 +212,29 @@ class ImmutableBSTEngine:
             if left is None:
                 return node
             node = left
+
+    def _clone_ref(self, node_ref: NodeRef) -> NodeRef:
+        node = node_ref.get(self._storage)
+        if node is None:
+            return NodeRef()
+        value = node.value_ref.get(self._storage)
+        return NodeRef(
+            referent=Node(
+                key=node.key,
+                value_ref=ValueRef(referent=value),
+                left_ref=self._clone_ref(node.left_ref),
+                right_ref=self._clone_ref(node.right_ref),
+            )
+        )
+
+    def _live_bytes(self, node_ref: NodeRef) -> int:
+        node = node_ref.get(self._storage)
+        if node is None:
+            return 0
+        value = node.value_ref.get(self._storage)
+        value_payload = len(value)
+        node_payload = NODE_HEADER_SIZE + len(node.key)
+        total = (RECORD_HEADER_SIZE + value_payload) + (RECORD_HEADER_SIZE + node_payload)
+        total += self._live_bytes(node.left_ref)
+        total += self._live_bytes(node.right_ref)
+        return total

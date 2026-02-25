@@ -13,6 +13,9 @@ dev = [
     "pytest>=9.0.2",
 ]
 
+[project.scripts]
+pyfossil = "pyfossil.cli:main"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
